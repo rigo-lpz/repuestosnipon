@@ -1,0 +1,1960 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mitsubishi Paraguay — Dashboard de Repuestos</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;600;700;800;900&family=Barlow+Condensed:wght@400;600;700;800;900&family=DM+Mono:wght@400;500&display=swap');
+
+:root {
+  --red: #ED0000;
+  --red2: #c50000;
+  --red3: #ff3333;
+  --black: #090909;
+  --s1: #111111;
+  --s2: #181818;
+  --s3: #222222;
+  --b1: #2a2a2a;
+  --b2: #333333;
+  --b3: #444444;
+  --text: #f0f0f0;
+  --muted: #888888;
+  --muted2: #555555;
+  --silver: #cccccc;
+  --white: #ffffff;
+  --green: #22c55e;
+  --amber: #f59e0b;
+  --blue: #38bdf8;
+  --red-glow: rgba(237,0,0,0.15);
+}
+
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--black);
+  color: var(--text);
+  font-family: 'Barlow', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+.app { position: relative; }
+
+/* ─── HEADER ─────────────────────────────── */
+header {
+  background: rgba(9,9,9,0.97);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--b1);
+  position: sticky; top: 0; z-index: 500;
+}
+
+.header-inner {
+  display: flex; align-items: center;
+  justify-content: space-between;
+  padding: 0 40px; height: 64px;
+}
+
+.brand { display: flex; align-items: center; gap: 14px; }
+
+.brand-logo { width: 40px; height: 40px; flex-shrink: 0; }
+
+.brand-text h1 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 19px; font-weight: 900;
+  letter-spacing: 2.5px; text-transform: uppercase;
+  color: var(--white); line-height: 1;
+}
+.brand-text span {
+  font-size: 9px; color: var(--red);
+  letter-spacing: 3px; text-transform: uppercase;
+  font-weight: 700; display: block; margin-top: 2px;
+}
+
+.header-right {
+  display: flex; align-items: center; gap: 20px;
+}
+
+.header-file {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; color: var(--muted);
+}
+
+.header-export-btns { display: flex; gap: 8px; }
+
+.btn-hdr {
+  background: transparent; border: 1px solid var(--b2);
+  color: var(--muted); padding: 6px 14px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  cursor: pointer; transition: all 0.2s;
+  display: none;
+}
+.btn-hdr:hover { border-color: var(--red); color: var(--red); }
+.btn-hdr.vis { display: inline-block; }
+
+.btn-hdr.red-btn {
+  background: var(--red); border-color: var(--red);
+  color: #fff; 
+}
+.btn-hdr.red-btn:hover { background: var(--red2); }
+
+.header-stripe {
+  height: 3px;
+  background: linear-gradient(90deg, var(--red) 0%, var(--red2) 30%, transparent 100%);
+}
+
+/* ─── HERO / UPLOAD ──────────────────────── */
+#view-upload {
+  min-height: calc(100vh - 68px);
+  position: relative;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  overflow: hidden;
+}
+
+.hero-bg {
+  position: absolute; inset: 0;
+  background-image: url('https://i.ibb.co/4bDF4nw/l200-1.jpg');
+  background-size: cover; background-position: center 40%;
+  filter: brightness(0.25) saturate(0.7);
+}
+
+.hero-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(237,0,0,0.12) 0%,
+    rgba(9,9,9,0.55) 40%,
+    rgba(9,9,9,0.85) 100%
+  );
+}
+
+/* diagonal lines */
+.hero-lines {
+  position: absolute; inset: 0;
+  background-image: repeating-linear-gradient(
+    -55deg,
+    transparent, transparent 48px,
+    rgba(237,0,0,0.04) 48px, rgba(237,0,0,0.04) 49px
+  );
+  pointer-events: none;
+}
+
+.upload-content {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column;
+  align-items: center; gap: 40px;
+  padding: 60px 20px;
+}
+
+.hero-text { text-align: center; }
+
+.hero-badge {
+  display: inline-block;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 4px; text-transform: uppercase;
+  color: var(--red); border: 1px solid var(--red);
+  padding: 4px 16px; margin-bottom: 20px;
+}
+
+.hero-text h2 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: clamp(36px, 6vw, 64px);
+  font-weight: 900; text-transform: uppercase;
+  letter-spacing: 2px; color: var(--white);
+  line-height: 1.05; margin-bottom: 14px;
+}
+
+.hero-text h2 em { color: var(--red); font-style: normal; }
+
+.hero-text p {
+  font-size: 15px; color: var(--silver);
+  font-weight: 300; max-width: 460px;
+  margin: 0 auto; line-height: 1.6;
+}
+
+/* drop zone */
+.drop-zone {
+  background: rgba(17,17,17,0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--b2);
+  border-top: 3px solid var(--red);
+  padding: 44px 56px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  min-width: 380px;
+  position: relative;
+  overflow: hidden;
+}
+
+.drop-zone::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 100px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(237,0,0,0.1), transparent 70%);
+}
+
+.drop-zone:hover, .drop-zone.over {
+  border-color: var(--red);
+  box-shadow: 0 0 60px rgba(237,0,0,0.18), 0 0 0 1px var(--red);
+}
+
+.drop-icon { font-size: 48px; margin-bottom: 18px; position: relative; }
+
+.drop-zone h3 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 22px; font-weight: 800;
+  letter-spacing: 1px; text-transform: uppercase;
+  margin-bottom: 8px; position: relative;
+}
+
+.drop-zone p {
+  font-size: 13px; color: var(--muted);
+  font-weight: 300; line-height: 1.5;
+  margin-bottom: 28px; position: relative;
+}
+
+.btn-upload {
+  background: var(--red); color: #fff; border: none;
+  padding: 13px 36px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 15px; font-weight: 700;
+  letter-spacing: 2.5px; text-transform: uppercase;
+  cursor: pointer; transition: all 0.2s;
+  clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+  position: relative;
+}
+
+.btn-upload:hover {
+  background: var(--red2);
+  box-shadow: 0 6px 28px rgba(237,0,0,0.4);
+  transform: translateY(-2px);
+}
+
+.drop-note {
+  margin-top: 14px; font-size: 10px;
+  color: var(--muted2); letter-spacing: 2px;
+  text-transform: uppercase; position: relative;
+}
+
+#file-input { display: none; }
+
+/* ─── DASHBOARD ──────────────────────────── */
+#view-dash { display: none; }
+
+/* ─── FILTERS BAR ───────────────────────── */
+.filters-bar {
+  background: var(--s1);
+  border-bottom: 1px solid var(--b1);
+  border-left: 3px solid var(--red);
+  padding: 14px 32px;
+  display: flex; align-items: center;
+  flex-wrap: wrap; gap: 14px;
+  position: sticky; top: 68px; z-index: 400;
+}
+
+.filters-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px; font-weight: 800;
+  letter-spacing: 3px; color: var(--red);
+  text-transform: uppercase;
+}
+
+.fg { display: flex; align-items: center; gap: 6px; }
+
+.fg label {
+  font-size: 9px; color: var(--muted);
+  letter-spacing: 2px; text-transform: uppercase;
+  font-weight: 700; white-space: nowrap;
+}
+
+.fg input[type="date"],
+.fg select {
+  background: var(--s2); border: 1px solid var(--b1);
+  color: var(--text); padding: 6px 10px;
+  font-family: 'DM Mono', monospace; font-size: 12px;
+  outline: none; cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.fg input[type="date"]:focus,
+.fg select:focus { border-color: var(--red); }
+
+.fg input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.4); cursor: pointer; }
+.fg select option { background: var(--s2); }
+
+.fsep { width: 1px; height: 26px; background: var(--b1); }
+
+.btn-f {
+  background: transparent; border: 1px solid var(--b2);
+  color: var(--muted); padding: 6px 14px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  cursor: pointer; transition: all 0.2s;
+}
+
+.btn-f:hover { border-color: var(--red); color: var(--red); }
+
+/* compare toggle */
+.btn-compare {
+  background: transparent; border: 1px solid var(--b2);
+  color: var(--muted); padding: 6px 14px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  cursor: pointer; transition: all 0.2s;
+}
+
+.btn-compare.active { border-color: var(--amber); color: var(--amber); background: rgba(245,158,11,0.08); }
+.btn-compare:hover { border-color: var(--amber); color: var(--amber); }
+
+/* period B filters (hidden by default) */
+.period-b-filters {
+  display: none; align-items: center;
+  gap: 14px; flex-wrap: wrap;
+}
+
+.period-b-filters.show { display: flex; }
+
+.period-b-label {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px; font-weight: 800;
+  letter-spacing: 3px; color: var(--amber);
+  text-transform: uppercase;
+}
+
+/* ─── DASH CONTENT ───────────────────────── */
+.dash-body { padding: 24px 32px 48px; }
+
+/* ─── COMPARE BANNER ─────────────────────── */
+.compare-banner {
+  display: none;
+  background: rgba(245,158,11,0.06);
+  border: 1px solid rgba(245,158,11,0.2);
+  border-left: 3px solid var(--amber);
+  padding: 12px 20px;
+  margin-bottom: 20px;
+  font-size: 13px; color: var(--silver);
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px; letter-spacing: 0.5px;
+}
+
+.compare-banner.show { display: block; }
+
+/* ─── SECTION TITLE ──────────────────────── */
+.sec-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px; font-weight: 800;
+  letter-spacing: 3px; text-transform: uppercase;
+  color: var(--red); margin-bottom: 12px;
+  padding-left: 12px;
+  border-left: 2px solid var(--red);
+}
+
+/* ─── KPIS ───────────────────────────────── */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 10px; margin-bottom: 10px; }
+
+.kpi {
+  background: var(--s1); border: 1px solid var(--b1);
+  padding: 18px 20px; position: relative; overflow: hidden;
+  transition: transform 0.2s, border-color 0.2s;
+}
+
+.kpi::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--red); }
+
+.kpi-corner {
+  position: absolute; bottom: -16px; right: -16px;
+  width: 56px; height: 56px;
+  border: 1px solid rgba(237,0,0,0.08);
+  transform: rotate(45deg);
+}
+
+.kpi:hover { transform: translateY(-2px); border-color: var(--b2); }
+
+.kpi-icon { font-size: 18px; margin-bottom: 8px; }
+
+.kpi-lbl {
+  font-size: 9px; color: var(--muted);
+  letter-spacing: 2px; text-transform: uppercase;
+  font-weight: 700; margin-bottom: 5px;
+}
+
+.kpi-val {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 22px; font-weight: 800;
+  color: var(--white); line-height: 1; margin-bottom: 4px;
+}
+
+.kpi-val.c-red   { color: var(--red); }
+.kpi-val.c-green { color: var(--green); }
+.kpi-val.c-amber { color: var(--amber); }
+.kpi-val.c-blue  { color: var(--blue); }
+
+.kpi-sub {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; color: var(--muted);
+}
+
+/* compare delta */
+.kpi-delta {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px; margin-top: 4px;
+}
+.kpi-delta.up   { color: var(--green); }
+.kpi-delta.down { color: var(--red3); }
+
+/* ─── COMPARE KPIS ───────────────────────── */
+.compare-kpis {
+  display: none;
+  background: rgba(245,158,11,0.04);
+  border: 1px solid rgba(245,158,11,0.15);
+  padding: 16px 20px;
+  margin-bottom: 10px;
+}
+.compare-kpis.show { display: block; }
+.compare-kpis-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+
+.ckpi { text-align: center; }
+.ckpi-lbl { font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
+.ckpi-a { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--blue); margin-bottom: 2px; }
+.ckpi-b { font-family: 'DM Mono', monospace; font-size: 12px; color: var(--amber); margin-bottom: 4px; }
+.ckpi-diff { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 700; }
+.ckpi-diff.up { color: var(--green); }
+.ckpi-diff.down { color: var(--red3); }
+
+/* ─── INSIGHTS ───────────────────────────── */
+.insights { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin-bottom: 14px; }
+
+.insight {
+  background: var(--s1); border: 1px solid var(--b1);
+  border-left: 2px solid var(--red);
+  padding: 11px 14px; font-size: 12px; line-height: 1.5;
+}
+
+.insight.ok   { border-left-color: var(--green); }
+.insight.warn { border-left-color: var(--amber); }
+.insight.bad  { border-left-color: #ef4444; }
+
+.insight strong {
+  display: block; font-size: 8px;
+  text-transform: uppercase; letter-spacing: 2px;
+  color: var(--muted); font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700; margin-bottom: 3px;
+}
+
+/* ─── CHARTS ─────────────────────────────── */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.g1 { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 12px; }
+
+.card {
+  background: var(--s1); border: 1px solid var(--b1);
+  padding: 18px 20px; position: relative;
+  transition: border-color 0.2s;
+}
+
+.card::before { content: ''; position: absolute; top: 0; left: 0; width: 36px; height: 2px; background: var(--red); }
+
+.card:hover { border-color: var(--b2); }
+.card.full { grid-column: 1 / -1; }
+
+.card-head {
+  display: flex; align-items: center;
+  justify-content: space-between; margin-bottom: 14px;
+}
+
+.card-title {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px; font-weight: 700;
+  letter-spacing: 2px; text-transform: uppercase;
+  color: var(--silver);
+}
+
+.card-badge {
+  font-family: 'DM Mono', monospace; font-size: 10px;
+  color: var(--muted); background: var(--s2);
+  border: 1px solid var(--b1); padding: 2px 8px;
+}
+
+.chart-wrap canvas { max-height: 250px; }
+.chart-wrap.tall canvas { max-height: 300px; }
+
+/* ─── PROGRESS BARS ──────────────────────── */
+.prog-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+
+.prog-lbl {
+  font-size: 11px; min-width: 140px; color: var(--silver);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600;
+}
+
+.prog-track { flex: 1; height: 4px; background: var(--s3); position: relative; }
+
+.prog-fill { position: absolute; left: 0; top: 0; bottom: 0; transition: width 0.7s ease; }
+
+.prog-val {
+  font-family: 'DM Mono', monospace; font-size: 10px;
+  color: var(--muted); min-width: 110px; text-align: right;
+}
+
+/* ─── TABLE ──────────────────────────────── */
+.tbl-scroll { overflow-x: auto; }
+
+table { width: 100%; border-collapse: collapse; font-family: 'DM Mono', monospace; font-size: 11px; }
+
+thead th {
+  background: var(--s2); padding: 8px 12px;
+  text-align: left; font-size: 9px;
+  text-transform: uppercase; letter-spacing: 1.5px;
+  color: var(--muted); font-family: 'Barlow Condensed', sans-serif;
+  font-weight: 700; white-space: nowrap;
+  border-bottom: 1px solid var(--b1);
+  cursor: pointer; user-select: none;
+}
+
+thead th:hover { color: var(--red); }
+
+tbody tr { border-bottom: 1px solid var(--b1); transition: background 0.1s; }
+tbody tr:hover { background: rgba(237,0,0,0.04); }
+tbody tr:last-child { border-bottom: none; }
+
+tbody td { padding: 8px 12px; color: var(--silver); }
+
+.td-r { text-align: right; }
+.td-accent { color: var(--red); font-weight: 600; }
+.td-green { color: var(--green); }
+.td-red { color: #ef4444; }
+.td-blue { color: var(--blue); }
+.td-amber { color: var(--amber); }
+
+/* ─── SCROLLBAR ──────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: var(--black); }
+::-webkit-scrollbar-thumb { background: var(--b2); }
+::-webkit-scrollbar-thumb:hover { background: var(--b3); }
+
+/* ─── RESPONSIVE ─────────────────────────── */
+@media (max-width: 1024px) { .g3 { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 768px) {
+  .g2, .g3 { grid-template-columns: 1fr; }
+  .header-inner { padding: 0 16px; }
+  .dash-body { padding: 16px; }
+  .filters-bar { padding: 12px 16px; }
+}
+
+/* ─── DATE SELECTOR SCREEN ───────────────── */
+#view-datesel {
+  display: none;
+  min-height: calc(100vh - 68px);
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#view-datesel.show { display: flex; }
+
+.datesel-bg {
+  position: absolute; inset: 0;
+  background-image: url('https://i.ibb.co/4bDF4nw/l200-1.jpg');
+  background-size: cover; background-position: center 40%;
+  filter: brightness(0.18) saturate(0.5);
+}
+
+.datesel-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(160deg, rgba(237,0,0,0.08) 0%, rgba(9,9,9,0.7) 50%, rgba(9,9,9,0.92) 100%);
+}
+
+.datesel-lines {
+  position: absolute; inset: 0;
+  background-image: repeating-linear-gradient(-55deg, transparent, transparent 48px, rgba(237,0,0,0.03) 48px, rgba(237,0,0,0.03) 49px);
+  pointer-events: none;
+}
+
+.datesel-card {
+  position: relative; z-index: 2;
+  background: rgba(17,17,17,0.92);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--b2);
+  border-top: 3px solid var(--red);
+  padding: 44px 52px 48px;
+  width: 100%; max-width: 560px;
+  text-align: center;
+}
+
+.datesel-diamond {
+  margin: 0 auto 20px;
+  width: 52px; height: 52px;
+}
+
+.datesel-badge {
+  display: inline-block;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 4px; text-transform: uppercase;
+  color: var(--red); border: 1px solid rgba(237,0,0,0.4);
+  padding: 4px 14px; margin-bottom: 16px;
+}
+
+.datesel-card h2 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 26px; font-weight: 900;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--white); margin-bottom: 8px;
+}
+
+.datesel-card > p {
+  font-size: 13px; color: var(--muted);
+  font-weight: 300; line-height: 1.6;
+  margin-bottom: 32px;
+}
+
+.datesel-file-info {
+  background: var(--s2); border: 1px solid var(--b1);
+  padding: 10px 16px; margin-bottom: 28px;
+  display: flex; align-items: center;
+  justify-content: space-between; gap: 12px;
+  text-align: left;
+}
+
+.datesel-file-info span {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; color: var(--muted);
+}
+
+.datesel-file-info strong {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 12px; letter-spacing: 1px;
+  color: var(--silver); display: block; margin-bottom: 2px;
+}
+
+.datesel-dots { display: flex; gap: 4px; }
+.datesel-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+.datesel-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px; margin-bottom: 24px;
+}
+
+.datesel-field {
+  text-align: left;
+}
+
+.datesel-field label {
+  display: block;
+  font-size: 9px; color: var(--red);
+  letter-spacing: 3px; text-transform: uppercase;
+  font-weight: 800; font-family: 'Barlow Condensed', sans-serif;
+  margin-bottom: 6px;
+}
+
+.datesel-field input[type="date"] {
+  width: 100%;
+  background: var(--s3); border: 1px solid var(--b2);
+  border-bottom: 2px solid var(--red);
+  color: var(--text); padding: 11px 14px;
+  font-family: 'DM Mono', monospace; font-size: 14px;
+  outline: none; transition: all 0.2s;
+}
+
+.datesel-field input[type="date"]:focus {
+  border-color: var(--red);
+  background: var(--s2);
+  box-shadow: 0 0 0 1px var(--red);
+}
+
+.datesel-field input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.4); cursor: pointer;
+}
+
+.datesel-presets {
+  display: flex; gap: 8px;
+  flex-wrap: wrap; justify-content: center;
+  margin-bottom: 28px;
+}
+
+.datesel-preset {
+  background: transparent; border: 1px solid var(--b2);
+  color: var(--muted); padding: 5px 12px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  cursor: pointer; transition: all 0.2s;
+}
+
+.datesel-preset:hover { border-color: var(--red); color: var(--red); background: rgba(237,0,0,0.05); }
+
+.datesel-divider {
+  height: 1px; background: var(--b1);
+  margin-bottom: 28px; position: relative;
+}
+
+.datesel-divider span {
+  position: absolute; top: -8px; left: 50%;
+  transform: translateX(-50%);
+  background: rgba(17,17,17,0.92);
+  padding: 0 10px;
+  font-size: 9px; color: var(--muted2);
+  letter-spacing: 2px; text-transform: uppercase;
+}
+
+.btn-datesel {
+  width: 100%;
+  background: var(--red); color: #fff; border: none;
+  padding: 15px;
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 16px; font-weight: 800;
+  letter-spacing: 3px; text-transform: uppercase;
+  cursor: pointer; transition: all 0.2s;
+  clip-path: polygon(12px 0%, 100% 0%, calc(100% - 12px) 100%, 0% 100%);
+}
+
+.btn-datesel:hover {
+  background: var(--red2);
+  box-shadow: 0 6px 32px rgba(237,0,0,0.35);
+  transform: translateY(-2px);
+}
+
+.btn-datesel:disabled {
+  background: var(--b2); color: var(--muted2);
+  cursor: not-allowed; transform: none; box-shadow: none;
+  clip-path: none;
+}
+
+.datesel-range-info {
+  margin-top: 14px;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px; color: var(--muted);
+}
+
+.datesel-range-info span { color: var(--red); }
+
+/* ─── MODAL ──────────────────────────────── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 1000;
+  background: rgba(0,0,0,0.85); backdrop-filter: blur(6px);
+  align-items: center; justify-content: center;
+}
+
+.modal-overlay.show { display: flex; }
+
+.modal {
+  background: var(--s1); border: 1px solid var(--b2);
+  border-top: 3px solid var(--red);
+  padding: 32px 36px; max-width: 480px; width: 90%;
+  position: relative;
+}
+
+.modal h3 {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-size: 18px; font-weight: 800;
+  letter-spacing: 2px; text-transform: uppercase;
+  margin-bottom: 20px;
+}
+
+.modal-close {
+  position: absolute; top: 16px; right: 20px;
+  background: none; border: none;
+  color: var(--muted); font-size: 20px;
+  cursor: pointer; line-height: 1;
+}
+
+.modal-close:hover { color: var(--red); }
+
+.export-opts { display: flex; flex-direction: column; gap: 10px; }
+
+.export-opt {
+  background: var(--s2); border: 1px solid var(--b1);
+  padding: 14px 18px; cursor: pointer;
+  display: flex; align-items: center; gap: 14px;
+  transition: all 0.2s; text-align: left;
+}
+
+.export-opt:hover { border-color: var(--red); }
+
+.export-opt-icon { font-size: 24px; }
+
+.export-opt-info strong {
+  display: block; font-family: 'Barlow Condensed', sans-serif;
+  font-size: 14px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 1px;
+  margin-bottom: 2px;
+}
+
+.export-opt-info span { font-size: 11px; color: var(--muted); font-family: 'DM Mono', monospace; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ═══════ HEADER ═══════ -->
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <svg class="brand-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="50,2 66,28 50,54 34,28" fill="#ED0000"/>
+        <polygon points="19,54 35,28 50,54 34,80" fill="#ED0000"/>
+        <polygon points="81,54 65,80 50,54 66,28" fill="#ED0000"/>
+      </svg>
+      <div class="brand-text">
+        <h1>Mitsubishi Motors</h1>
+        <span>Dashboard de Repuestos — Paraguay</span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="header-file" id="hdr-file"></div>
+      <div class="header-export-btns">
+        <button class="btn-hdr" id="btn-new" onclick="nuevoArchivo()">📅 Cambiar período</button>
+        <button class="btn-hdr red-btn" id="btn-export" onclick="openExport()">⬇ Exportar</button>
+      </div>
+    </div>
+  </div>
+  <div class="header-stripe"></div>
+</header>
+
+<!-- ═══════ UPLOAD / HERO ═══════ -->
+<section id="view-upload">
+  <div class="hero-bg"></div>
+  <div class="hero-overlay"></div>
+  <div class="hero-lines"></div>
+
+  <div class="upload-content">
+    <div class="hero-text">
+      <div class="hero-badge">◆ Sistema de Análisis de Ventas</div>
+      <h2>Dashboard de<br><em>Repuestos</em></h2>
+      <p>Cargá tu informe mensual y visualizá ventas, costos, márgenes y performance por sucursal, vendedor y cliente.</p>
+    </div>
+
+    <!-- AUTO-LOAD CARD -->
+    <div id="auto-load-card" style="
+      background:rgba(17,17,17,0.88); backdrop-filter:blur(16px);
+      border:1px solid var(--b2); border-top:3px solid var(--red);
+      padding:44px 56px; text-align:center; min-width:420px; position:relative;
+    ">
+      <div id="al-icon" style="font-size:48px; margin-bottom:18px;">⏳</div>
+      <div id="al-title" style="font-family:'Barlow Condensed',sans-serif; font-size:22px;
+        font-weight:800; letter-spacing:2px; text-transform:uppercase;
+        color:var(--white); margin-bottom:10px;">Cargando datos…</div>
+      <div id="al-sub" style="font-family:'DM Mono',monospace; font-size:12px;
+        color:var(--muted); line-height:1.6; margin-bottom:24px; max-width:340px; margin-left:auto; margin-right:auto;">
+        Conectando con Google Sheets…</div>
+      <div style="height:2px; background:var(--b2); margin-bottom:24px; overflow:hidden;">
+        <div id="al-progress" style="height:100%; width:0%; background:var(--red); transition:width 0.5s ease;"></div>
+      </div>
+      <div id="al-error-actions" style="display:none; flex-direction:column; gap:10px; align-items:center;">
+        <button onclick="autoLoadData()" style="background:var(--red); color:#fff; border:none;
+          padding:11px 32px; font-family:'Barlow Condensed',sans-serif; font-size:13px;
+          font-weight:700; letter-spacing:2px; text-transform:uppercase; cursor:pointer;">↺ Reintentar</button>
+        <button onclick="document.getElementById('al-fallback').style.display='block'" style="
+          background:transparent; border:none; color:var(--muted); cursor:pointer;
+          font-family:'Barlow Condensed',sans-serif; font-size:11px; letter-spacing:1.5px;
+          text-transform:uppercase; text-decoration:underline; margin-top:4px;">
+          o cargar archivo Excel manualmente</button>
+      </div>
+      <div id="al-fallback" style="display:none; margin-top:20px;">
+        <div style="height:1px; background:var(--b1); margin-bottom:18px;"></div>
+        <p style="font-size:12px; color:var(--muted); margin-bottom:14px;">
+          Arrastrá tu archivo Excel o hacé click para seleccionarlo
+        </p>
+        <button class="btn-upload" onclick="document.getElementById('file-input').click()">
+          ◆ Seleccionar Archivo</button>
+        <input type="file" id="file-input" accept=".xlsx,.xls" style="display:none">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════ DATE SELECTOR ═══════ -->
+<section id="view-datesel">
+  <div class="datesel-bg"></div>
+  <div class="datesel-overlay"></div>
+  <div class="datesel-lines"></div>
+
+  <div class="datesel-card">
+    <svg class="datesel-diamond" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="50,2 66,28 50,54 34,28" fill="#ED0000"/>
+      <polygon points="19,54 35,28 50,54 34,80" fill="#ED0000"/>
+      <polygon points="81,54 65,80 50,54 66,28" fill="#ED0000"/>
+    </svg>
+
+    <div class="datesel-badge">◆ Seleccionar Período</div>
+    <h2>¿Qué período querés analizar?</h2>
+    <p>Elegí el rango de fechas para generar el dashboard.<br>Podés usar los accesos rápidos o ingresar las fechas manualmente.</p>
+
+    <div class="datesel-file-info">
+      <div>
+        <strong id="ds-filename">—</strong>
+        <span id="ds-fileinfo">—</span>
+      </div>
+      <div class="datesel-dots">
+        <div class="datesel-dot" style="background:var(--red)"></div>
+        <div class="datesel-dot" style="background:var(--b2)"></div>
+        <div class="datesel-dot" style="background:var(--b2)"></div>
+      </div>
+    </div>
+
+    <div class="datesel-presets" id="ds-presets"></div>
+
+    <div class="datesel-divider"><span>o ingresá fechas</span></div>
+
+    <div class="datesel-fields">
+      <div class="datesel-field">
+        <label>Desde</label>
+        <input type="date" id="ds-from" oninput="onDateSelChange()">
+      </div>
+      <div class="datesel-field">
+        <label>Hasta</label>
+        <input type="date" id="ds-to" oninput="onDateSelChange()">
+      </div>
+    </div>
+
+    <div class="datesel-range-info" id="ds-range-info">Seleccioná un rango para continuar</div>
+    <br><br>
+    <button class="btn-datesel" id="btn-go-dash" onclick="goDashboard()" disabled>
+      ◆ Ver Dashboard
+    </button>
+    <div style="margin-top:16px;text-align:center">
+      <button onclick="volverUpload()" style="background:none;border:none;color:var(--muted);font-family:'Barlow Condensed',sans-serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;text-decoration:underline;">
+        ↩ Cargar otro archivo
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════ DASHBOARD ═══════ -->
+<section id="view-dash">
+
+  <!-- FILTROS -->
+  <div class="filters-bar">
+    <span class="filters-label">▶ Período A</span>
+    <div class="fg"><label>Desde</label><input type="date" id="f-from"></div>
+    <div class="fg"><label>Hasta</label><input type="date" id="f-to"></div>
+    <div class="fsep"></div>
+    <div class="fg"><label>Sucursal</label><select id="f-alma"><option value="">Todas</option></select></div>
+    <div class="fg"><label>Compañía</label><select id="f-comp"><option value="">Todas</option></select></div>
+    <div class="fg"><label>Vendedor</label><select id="f-vend"><option value="">Todos</option></select></div>
+    <div class="fg"><label>Condición</label><select id="f-cond"><option value="">Todas</option></select></div>
+    <div class="fsep"></div>
+    <button class="btn-f" onclick="resetFilters()">↺ Limpiar</button>
+    <button class="btn-compare" id="btn-compare" onclick="toggleCompare()">⇄ Comparar períodos</button>
+  </div>
+
+  <!-- PERIOD B FILTERS -->
+  <div class="filters-bar" style="background:rgba(245,158,11,0.04); border-left-color: var(--amber);">
+    <div class="period-b-filters" id="period-b">
+      <span class="period-b-label">▶ Período B</span>
+      <div class="fg"><label>Desde</label><input type="date" id="fb-from"></div>
+      <div class="fg"><label>Hasta</label><input type="date" id="fb-to"></div>
+      <div class="fg"><label>Sucursal</label><select id="fb-alma"><option value="">Todas</option></select></div>
+      <div class="fg"><label>Compañía</label><select id="fb-comp"><option value="">Todas</option></select></div>
+      <div class="fg"><label>Vendedor</label><select id="fb-vend"><option value="">Todos</option></select></div>
+      <button class="btn-f" style="border-color: var(--amber); color: var(--amber)" onclick="closeCompare()">✕ Cerrar</button>
+    </div>
+  </div>
+
+  <div class="dash-body">
+
+    <!-- COMPARE BANNER -->
+    <div class="compare-banner" id="cmp-banner"></div>
+
+    <!-- KPIS -->
+    <div class="sec-title">Resumen del Período</div>
+    <div class="kpis" id="kpis"></div>
+
+    <!-- COMPARE KPIS -->
+    <div class="compare-kpis" id="cmp-kpis">
+      <div style="font-family:'Barlow Condensed',sans-serif;font-size:11px;font-weight:800;letter-spacing:2px;color:var(--amber);margin-bottom:12px;">◆ COMPARACIÓN DE PERÍODOS</div>
+      <div class="compare-kpis-grid" id="cmp-kpis-grid"></div>
+    </div>
+
+    <!-- INSIGHTS -->
+    <div class="insights" id="insights"></div>
+
+    <!-- EVOLUCIÓN DIARIA -->
+    <div class="sec-title">Evolución Temporal</div>
+    <div class="g1">
+      <div class="card full">
+        <div class="card-head">
+          <span class="card-title">◆ Evolución de Ventas Diarias</span>
+          <span class="card-badge" id="b-daily">—</span>
+        </div>
+        <div class="chart-wrap tall"><canvas id="ch-daily"></canvas></div>
+      </div>
+    </div>
+
+    <!-- VENTAS POR SUCURSAL + COMPAÑÍA -->
+    <div class="sec-title">Distribución de Ventas</div>
+    <div class="g2">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">◆ Ventas por Sucursal</span>
+          <span class="card-badge">GS</span>
+        </div>
+        <div class="chart-wrap"><canvas id="ch-alma"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">◆ Ventas por Compañía</span>
+          <span class="card-badge">GS</span>
+        </div>
+        <div class="chart-wrap"><canvas id="ch-comp"></canvas></div>
+      </div>
+    </div>
+
+    <!-- MARGEN + GRUPOS + CONDICIÓN -->
+    <div class="g3">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">◆ Margen Bruto Diario</span>
+          <span class="card-badge" id="b-margin">%</span>
+        </div>
+        <div class="chart-wrap"><canvas id="ch-margin"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">◆ Grupos de Artículos</span>
+          <span class="card-badge">GS</span>
+        </div>
+        <div class="chart-wrap"><canvas id="ch-groups"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">◆ Condición de Pago</span>
+          <span class="card-badge">distribución</span>
+        </div>
+        <div class="chart-wrap"><canvas id="ch-cond"></canvas></div>
+      </div>
+    </div>
+
+    <!-- VENDEDORES -->
+    <div class="sec-title">Performance Comercial</div>
+    <div class="g1">
+      <div class="card full">
+        <div class="card-head">
+          <span class="card-title">◆ Performance por Vendedor</span>
+          <span class="card-badge" id="b-vend">—</span>
+        </div>
+        <div class="chart-wrap"><canvas id="ch-vend"></canvas></div>
+      </div>
+    </div>
+
+    <!-- TOP CLIENTES -->
+    <div class="card" style="margin-bottom:12px">
+      <div class="card-head">
+        <span class="card-title">◆ Top 10 Clientes</span>
+        <span class="card-badge" id="b-clients">—</span>
+      </div>
+      <div id="top-clients"></div>
+    </div>
+
+    <!-- TABLA -->
+    <div class="sec-title">Detalle de Facturas</div>
+    <div class="card" style="margin-bottom:0">
+      <div class="card-head">
+        <span class="card-title">◆ Detalle de Facturas</span>
+        <span class="card-badge" id="b-rows">—</span>
+      </div>
+      <div class="tbl-scroll" id="tbl"></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ═══════ EXPORT MODAL ═══════ -->
+<div class="modal-overlay" id="export-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeExport()">✕</button>
+    <h3>◆ Exportar Datos</h3>
+    <div class="export-opts">
+      <div class="export-opt" onclick="exportExcel()">
+        <div class="export-opt-icon">📊</div>
+        <div class="export-opt-info">
+          <strong>Excel (.xlsx)</strong>
+          <span>Exporta facturas filtradas con totales completos</span>
+        </div>
+      </div>
+      <div class="export-opt" onclick="exportCSV()">
+        <div class="export-opt-icon">📄</div>
+        <div class="export-opt-info">
+          <strong>CSV (.csv)</strong>
+          <span>Formato universal, abrí en cualquier herramienta</span>
+        </div>
+      </div>
+      <div class="export-opt" onclick="exportPDF()">
+        <div class="export-opt-icon">🖨️</div>
+        <div class="export-opt-info">
+          <strong>PDF (Imprimir)</strong>
+          <span>Abre el diálogo de impresión del navegador</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let RAW = [], charts = {}, fileName = '', compareMode = false;
+
+// ── APPS SCRIPT CONFIG ────────────────────
+const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzEhCt4dACuyvpXTx_0rlaeIel9ke890YSbk3m9Udj5YKD3H5atXsOnJALM0rPpjeUdDw/exec";
+
+// ── AUTO-LOAD ON PAGE OPEN ────────────────
+window.addEventListener('load', () => { autoLoadData(); });
+
+function setProgress(pct) {
+  const el = document.getElementById('al-progress');
+  if (el) el.style.width = pct + '%';
+}
+
+function setAlState(icon, title, sub, showError) {
+  document.getElementById('al-icon').textContent = icon;
+  document.getElementById('al-title').textContent = title;
+  document.getElementById('al-sub').textContent = sub;
+  document.getElementById('al-error-actions').style.display = showError ? 'flex' : 'none';
+}
+
+async function autoLoadData() {
+  document.getElementById('al-error-actions').style.display = 'none';
+  document.getElementById('al-fallback').style.display = 'none';
+  setAlState('⏳', 'Cargando datos…', 'Conectando con Google Sheets…', false);
+  setProgress(10);
+
+  try {
+    setProgress(30);
+    const resp = await fetch(APPS_SCRIPT_URL);
+    setProgress(60);
+    if (!resp.ok) throw new Error('Error HTTP ' + resp.status);
+    const text = await resp.text();
+    setProgress(75);
+
+    let data = null;
+
+    // ── Auto-detect: try JSON first ───────
+    try {
+      const json = JSON.parse(text);
+      if (Array.isArray(json) && json.length > 0) {
+        data = json;
+      } else if (json && typeof json === 'object') {
+        if (json.error) throw new Error(json.error);
+        // Try common wrapper keys
+        const wrapKey = ['data','values','rows','records','items','result','ventas','repuestos']
+          .find(k => Array.isArray(json[k]) && json[k].length > 0);
+        if (wrapKey) {
+          data = json[wrapKey];
+        } else {
+          // Last resort: first array value in object
+          const firstArr = Object.values(json).find(v => Array.isArray(v) && v.length > 0);
+          if (firstArr) data = firstArr;
+        }
+      }
+    } catch(jsonErr) {
+      // Not JSON — try CSV
+      try {
+        const rows = parseCsv(text);
+        if (rows.length > 1) data = rows;
+      } catch(csvErr) {}
+    }
+
+    if (!data || data.length === 0) {
+      throw new Error('El servidor respondió pero sin datos reconocibles.\nRespuesta: ' + text.slice(0, 150));
+    }
+
+    setProgress(85);
+    // Normalize field names to match what processData expects
+    data = normalizeFields(data);
+    setProgress(95);
+    fileName = 'Google Sheets (en vivo)';
+    processData(data);
+    setProgress(100);
+
+  } catch(err) {
+    let msg = err.message || 'Error desconocido';
+    setAlState('⚠️', 'No se pudo conectar', msg, true);
+    setProgress(0);
+  }
+}
+
+// ── Field name normalizer ─────────────────
+// Maps whatever columns the Sheet has → the names processData() expects
+function normalizeFields(rows) {
+  if (!rows.length) return rows;
+  const keys = Object.keys(rows[0]);
+
+  function find(patterns) {
+    return keys.find(k => patterns.some(p => p instanceof RegExp ? p.test(k) : k.toLowerCase().replace(/\s+/g,'') === p.toLowerCase().replace(/\s+/g,'')));
+  }
+
+  // Check if data already uses the expected field names
+  if (rows[0]['Total Venta'] !== undefined || rows[0]['Nº Fact'] !== undefined) return rows;
+
+  const map = {
+    'Fecha':           find([/fecha/i, /date/i]),
+    'Nº Fact':         find([/n[ºo°]\s*fact/i, /invoice/i, /factura/i, /nrofact/i]),
+    'Código':          find([/c[oó]d/i, /code/i, /sku/i, /articulo/i]),
+    'Descripción':     find([/desc/i, /detalle/i, /product/i, /item/i, /nombre/i]),
+    'Vta':             find([/^vta$/i, /cantidad/i, /qty/i, /unidades/i]),
+    'Total Venta':     find([/total.*venta/i, /venta.*total/i, /totalvta/i, /importe/i, /monto/i]),
+    'Costo Uni Rep.':  find([/costo.*uni/i, /uni.*costo/i, /precio.*costo/i, /costo/i]),
+    'Total en  USD':   find([/usd/i, /d[oó]lar/i, /total.*usd/i]),
+    'Cliente':         find([/cliente/i, /client/i, /customer/i, /razon/i]),
+    'Alma':            find([/alma/i, /almac[eé]n/i, /sucursal/i, /branch/i, /deposito/i]),
+    'Compañia':        find([/compa[nñ]/i, /empresa/i, /company/i]),
+    'CONDICION':       find([/condic/i, /payment/i, /pago/i, /tipo.*pago/i]),
+    'Vendedor':        find([/vendedor/i, /seller/i, /asesor/i, /agente/i]),
+    'Grupo de Articulos': find([/grupo/i, /categor/i, /group/i, /linea/i]),
+    'Marca':           find([/marca/i, /brand/i]),
+  };
+
+  return rows.map(r => {
+    const out = {};
+    for (const [target, src] of Object.entries(map)) {
+      if (src && r[src] !== undefined) out[target] = r[src];
+    }
+    // keep unmapped fields too (in case processData uses them directly)
+    return Object.assign({}, r, out);
+  });
+}
+
+// ── CSV parser ────────────────────────────
+function parseCsv(text) {
+  const lines = text.split(/\r?\n/);
+  if (!lines.length) return [];
+  const headers = splitCsvLine(lines[0]);
+  const rows = [];
+  for (let i = 1; i < lines.length; i++) {
+    if (!lines[i].trim()) continue;
+    const vals = splitCsvLine(lines[i]);
+    const obj = {};
+    headers.forEach((h, idx) => { obj[h.trim()] = (vals[idx] || '').trim(); });
+    rows.push(obj);
+  }
+  return rows;
+}
+
+function splitCsvLine(line) {
+  const result = []; let cur = ''; let inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === '"') { if (inQ && line[i+1] === '"') { cur += '"'; i++; } else { inQ = !inQ; } }
+    else if (c === ',' && !inQ) { result.push(cur); cur = ''; }
+    else { cur += c; }
+  }
+  result.push(cur);
+  return result;
+}
+
+// ── MANUAL FILE FALLBACK ──────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const fi = document.getElementById('file-input');
+  if (fi) fi.addEventListener('change', e => { if (e.target.files[0]) loadFile(e.target.files[0]); });
+});
+
+function loadFile(file) {
+  fileName = file.name;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const wb = XLSX.read(e.target.result, { type: 'array', cellDates: true });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    processData(XLSX.utils.sheet_to_json(ws, { defval: null }));
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseDate(v) {
+  if (!v) return null;
+  if (v instanceof Date) return isNaN(v) ? null : v;
+  if (typeof v === 'string') { const d = new Date(v); return isNaN(d) ? null : d; }
+  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 86400 * 1000));
+  return null;
+}
+
+function toDS(d) {
+  if (!d) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function processData(data) {
+  RAW = data.map(r => {
+    const f = parseDate(r['Fecha']);
+    const vta = parseFloat(r['Vta']) || 0;
+    const costoUni = parseFloat(r['Costo Uni Rep.']) || 0;
+    return {
+      fecha: f, ds: f ? toDS(f) : '',
+      factura: r['Nº Fact'] || '',
+      codigo: r['Código'] || '',
+      desc: r['Descripción'] || '',
+      vta,
+      total: parseFloat(r['Total Venta']) || 0,
+      costo: costoUni * vta,
+      usd: parseFloat(r['Total en  USD']) || 0,
+      cliente: r['Cliente'] || '',
+      alma: r['Alma'] ? String(r['Alma']).trim() : '',
+      compania: r['Compañia'] || '',
+      condicion: r['CONDICION'] || '',
+      vendedor: r['Vendedor'] || '',
+      grupo: r['Grupo de Articulos'] || '',
+      marca: r['Marca'] || '',
+    };
+  }).filter(r => r.fecha && r.total > 0);
+
+  showDateSelector();
+}
+
+function showDateSelector() {
+  const dates = RAW.map(r => r.ds).filter(Boolean).sort();
+  const minDate = dates[0] || '';
+  const maxDate = dates[dates.length - 1] || '';
+
+  document.getElementById('ds-filename').textContent = fileName;
+  document.getElementById('ds-fileinfo').textContent =
+    RAW.length + ' registros · ' + minDate + ' al ' + maxDate;
+
+  const dsFrom = document.getElementById('ds-from');
+  const dsTo   = document.getElementById('ds-to');
+  dsFrom.value = ''; dsTo.value = '';
+  dsFrom.min = minDate; dsFrom.max = maxDate;
+  dsTo.min   = minDate; dsTo.max   = maxDate;
+
+  buildPresets(dates);
+  onDateSelChange();
+
+  document.getElementById('view-upload').style.display = 'none';
+  document.getElementById('view-dash').style.display = 'none';
+  document.getElementById('view-datesel').classList.add('show');
+  document.getElementById('btn-new').classList.add('vis');
+}
+
+function buildPresets(dates) {
+  if (!dates.length) return;
+  const minDate = dates[0], maxDate = dates[dates.length - 1];
+  const months = [...new Set(dates.map(d => d.slice(0, 7)))].sort();
+  const monthNames = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  const container = document.getElementById('ds-presets');
+  container.innerHTML = '';
+
+  addPreset(container, '📁 Todo', minDate, maxDate);
+
+  months.forEach(ym => {
+    const [y, m] = ym.split('-');
+    const label = monthNames[parseInt(m) - 1] + ' ' + y;
+    const firstDay = ym + '-01';
+    const lastDay  = toDS(new Date(parseInt(y), parseInt(m), 0));
+    const from = firstDay >= minDate ? firstDay : minDate;
+    const to   = lastDay  <= maxDate ? lastDay  : maxDate;
+    addPreset(container, label, from, to);
+  });
+
+  if (dates.length > 7)  addPreset(container, 'Últ. 7 días',  dates[Math.max(0, dates.length - 7)],  maxDate);
+  if (dates.length > 14) addPreset(container, 'Últ. 30 días', dates[Math.max(0, dates.length - 30)], maxDate);
+}
+
+function addPreset(container, label, from, to) {
+  const btn = document.createElement('button');
+  btn.className = 'datesel-preset';
+  btn.textContent = label;
+  btn.onclick = () => {
+    document.getElementById('ds-from').value = from;
+    document.getElementById('ds-to').value   = to;
+    container.querySelectorAll('.datesel-preset').forEach(b => {
+      b.style.cssText = '';
+    });
+    btn.style.borderColor = 'var(--red)';
+    btn.style.color = 'var(--red)';
+    btn.style.background = 'rgba(237,0,0,0.08)';
+    onDateSelChange();
+  };
+  container.appendChild(btn);
+}
+
+function onDateSelChange() {
+  const from = document.getElementById('ds-from').value;
+  const to   = document.getElementById('ds-to').value;
+  const btn  = document.getElementById('btn-go-dash');
+  const info = document.getElementById('ds-range-info');
+
+  if (from && to && from <= to) {
+    const count = RAW.filter(r => r.ds >= from && r.ds <= to).length;
+    if (count > 0) {
+      info.innerHTML = '<span>' + count + '</span> registros encontrados en el período';
+      btn.disabled = false;
+    } else {
+      info.textContent = 'Sin datos en ese rango de fechas';
+      btn.disabled = true;
+    }
+  } else if (from && to && from > to) {
+    info.textContent = '⚠ "Desde" no puede ser mayor que "Hasta"';
+    btn.disabled = true;
+  } else {
+    info.textContent = 'Seleccioná un rango para continuar';
+    btn.disabled = true;
+  }
+}
+
+function goDashboard() {
+  const from = document.getElementById('ds-from').value;
+  const to   = document.getElementById('ds-to').value;
+
+  document.getElementById('f-from').value = from;
+  document.getElementById('f-to').value   = to;
+
+  const almas = [...new Set(RAW.map(r => r.alma).filter(Boolean))].sort();
+  const comps = [...new Set(RAW.map(r => r.compania).filter(Boolean))].sort();
+  const vends = [...new Set(RAW.map(r => r.vendedor).filter(Boolean))].sort();
+  const conds = [...new Set(RAW.map(r => r.condicion).filter(Boolean))].sort();
+
+  fillSel('f-alma', almas, 'Suc. ');
+  fillSel('f-comp', comps);
+  fillSel('f-vend', vends);
+  fillSel('f-cond', conds);
+  fillSel('fb-alma', almas, 'Suc. ');
+  fillSel('fb-comp', comps);
+  fillSel('fb-vend', vends);
+
+  document.getElementById('view-datesel').classList.remove('show');
+  document.getElementById('view-dash').style.display = 'block';
+  document.getElementById('hdr-file').textContent = fileName + ' · ' + from + ' → ' + to;
+  document.getElementById('btn-export').classList.add('vis');
+
+  if (!window._filtersBound) {
+    ['f-from','f-to','f-alma','f-comp','f-vend','f-cond',
+     'fb-from','fb-to','fb-alma','fb-comp','fb-vend'].forEach(id => {
+      document.getElementById(id).addEventListener('change', render);
+    });
+    window._filtersBound = true;
+  }
+
+  render();
+}
+
+function fillSel(id, vals, pre = '') {
+  const s = document.getElementById(id);
+  s.innerHTML = '<option value="">Todos</option>';
+  vals.forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = pre + v; s.appendChild(o); });
+}
+
+function getFiltered(period = 'A') {
+  const p = period === 'A' ? '' : 'b';
+  const from = document.getElementById(p ? 'fb-from' : 'f-from').value;
+  const to   = document.getElementById(p ? 'fb-to'   : 'f-to').value;
+  const alma = document.getElementById(p ? 'fb-alma' : 'f-alma').value;
+  const comp = document.getElementById(p ? 'fb-comp' : 'f-comp').value;
+  const vend = document.getElementById(p ? 'fb-vend' : 'f-vend').value;
+  const cond = period === 'B' ? '' : document.getElementById('f-cond').value;
+
+  return RAW.filter(r =>
+    (!from || r.ds >= from) && (!to || r.ds <= to) &&
+    (!alma || r.alma === alma) && (!comp || r.compania === comp) &&
+    (!vend || r.vendedor === vend) && (!cond || r.condicion === cond)
+  );
+}
+
+function resetFilters() {
+  const dates = RAW.map(r => r.ds).filter(Boolean).sort();
+  document.getElementById('f-from').value = dates[0] || '';
+  document.getElementById('f-to').value = dates[dates.length - 1] || '';
+  ['f-alma','f-comp','f-vend','f-cond'].forEach(id => document.getElementById(id).value = '');
+  render();
+}
+
+function nuevoArchivo() {
+  // If we have data loaded, just go back to date selector
+  if (RAW.length > 0) {
+    document.getElementById('view-dash').style.display = 'none';
+    document.getElementById('btn-export').classList.remove('vis');
+    closeCompare();
+    showDateSelector();
+    return;
+  }
+  // Otherwise go all the way back to upload
+  RAW = []; compareMode = false; window._filtersBound = false;
+  document.getElementById('view-upload').style.display = '';
+  document.getElementById('view-dash').style.display = 'none';
+  document.getElementById('view-datesel').classList.remove('show');
+  document.getElementById('btn-new').classList.remove('vis');
+  document.getElementById('btn-export').classList.remove('vis');
+  document.getElementById('file-input').value = '';
+  closeCompare();
+}
+
+function volverUpload() {
+  location.reload();
+}
+
+// ── COMPARE ────────────────────────────────
+function toggleCompare() {
+  compareMode = !compareMode;
+  document.getElementById('btn-compare').classList.toggle('active', compareMode);
+  document.getElementById('period-b').classList.toggle('show', compareMode);
+  if (!compareMode) { document.getElementById('cmp-kpis').classList.remove('show'); document.getElementById('cmp-banner').classList.remove('show'); }
+  render();
+}
+
+function closeCompare() {
+  compareMode = false;
+  document.getElementById('btn-compare').classList.remove('active');
+  document.getElementById('period-b').classList.remove('show');
+  document.getElementById('cmp-kpis').classList.remove('show');
+  document.getElementById('cmp-banner').classList.remove('show');
+  render();
+}
+
+// ── FORMATS ────────────────────────────────
+// Manual thousand separator (punto) — no depende del locale del SO
+function sepMiles(n) {
+  return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+function gs(n)  { return 'Gs. ' + sepMiles(n); }
+function usd(n) { return '$ '  + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function gsShort(n) { return sepMiles(n); }
+
+// ── RENDER ─────────────────────────────────
+function render() {
+  const dA = getFiltered('A');
+  const dB = compareMode ? getFiltered('B') : null;
+
+  renderKPIs(dA, dB);
+  if (compareMode && dB) renderCompare(dA, dB);
+  renderInsights(dA);
+  renderDaily(dA, dB);
+  renderAlma(dA, dB);
+  renderComp(dA, dB);
+  renderMargin(dA);
+  renderGroups(dA);
+  renderCond(dA);
+  renderVendors(dA, dB);
+  renderTopClients(dA);
+  renderTable(dA);
+}
+
+function killChart(id) { if (charts[id]) { charts[id].destroy(); delete charts[id]; } }
+
+// ── KPIS ───────────────────────────────────
+function renderKPIs(d, dB) {
+  const tv  = d.reduce((s, r) => s + r.total, 0);
+  const tc  = d.reduce((s, r) => s + r.costo, 0);
+  const gan = tv - tc;
+  const mar = tv > 0 ? gan / tv * 100 : 0;
+  const usdV= d.reduce((s, r) => s + r.usd, 0);
+  const facts= new Set(d.map(r => r.factura)).size;
+  const ticket = facts > 0 ? tv / facts : 0;
+
+  function delta(cur, prev) {
+    if (!dB || !prev) return '';
+    const pct = prev > 0 ? (cur - prev) / prev * 100 : 0;
+    const cls = pct >= 0 ? 'up' : 'down';
+    const sym = pct >= 0 ? '▲' : '▼';
+    return `<div class="kpi-delta ${cls}">${sym} ${Math.abs(pct).toFixed(1)}% vs Per. B</div>`;
+  }
+
+  const tvB  = dB ? dB.reduce((s, r) => s + r.total, 0) : 0;
+  const tcB  = dB ? dB.reduce((s, r) => s + r.costo, 0) : 0;
+  const ganB = tvB - tcB;
+  const usdB = dB ? dB.reduce((s, r) => s + r.usd, 0) : 0;
+
+  document.getElementById('kpis').innerHTML = `
+    <div class="kpi">
+      <div class="kpi-icon">💰</div>
+      <div class="kpi-lbl">Total Ventas GS</div>
+      <div class="kpi-val c-red">${gs(tv)}</div>
+      <div class="kpi-sub">${d.length} líneas · ${facts} facturas</div>
+      ${delta(tv, tvB)}
+      <div class="kpi-corner"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-icon">📦</div>
+      <div class="kpi-lbl">Total Costo GS</div>
+      <div class="kpi-val">${gs(tc)}</div>
+      <div class="kpi-sub">Costo de mercadería</div>
+      ${delta(tc, tcB)}
+      <div class="kpi-corner"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-icon">📈</div>
+      <div class="kpi-lbl">Ganancia Bruta GS</div>
+      <div class="kpi-val c-green">${gs(gan)}</div>
+      <div class="kpi-sub">Margen: ${mar.toFixed(2)}%</div>
+      ${delta(gan, ganB)}
+      <div class="kpi-corner"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-icon">🌐</div>
+      <div class="kpi-lbl">Total Ventas USD</div>
+      <div class="kpi-val c-blue">${usd(usdV)}</div>
+      <div class="kpi-sub">Equivalente dólares</div>
+      ${delta(usdV, usdB)}
+      <div class="kpi-corner"></div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-icon">🧾</div>
+      <div class="kpi-lbl">Ticket Promedio GS</div>
+      <div class="kpi-val c-amber">${gs(ticket)}</div>
+      <div class="kpi-sub">${facts} facturas emitidas</div>
+      <div class="kpi-corner"></div>
+    </div>
+  `;
+}
+
+// ── COMPARE KPIS ──────────────────────────
+function renderCompare(dA, dB) {
+  const fa = document.getElementById('f-from').value + ' → ' + document.getElementById('f-to').value;
+  const fb = document.getElementById('fb-from').value + ' → ' + document.getElementById('fb-to').value;
+  document.getElementById('cmp-banner').textContent = `⇄ Comparando: Período A (${fa}) vs Período B (${fb})`;
+  document.getElementById('cmp-banner').classList.add('show');
+
+  const sum = arr => ({ v: arr.reduce((s, r) => s + r.total, 0), c: arr.reduce((s, r) => s + r.costo, 0), u: arr.reduce((s, r) => s + r.usd, 0) });
+  const a = sum(dA), b = sum(dB);
+  const aGan = a.v - a.c, bGan = b.v - b.c;
+  const aFact = new Set(dA.map(r => r.factura)).size;
+  const bFact = new Set(dB.map(r => r.factura)).size;
+
+  function cmpRow(lbl, av, bv, fmt) {
+    const diff = av - bv, pct = bv > 0 ? diff / bv * 100 : 0;
+    const cls = diff >= 0 ? 'up' : 'down';
+    const sym = diff >= 0 ? '▲' : '▼';
+    return `<div class="ckpi">
+      <div class="ckpi-lbl">${lbl}</div>
+      <div class="ckpi-a">A: ${fmt(av)}</div>
+      <div class="ckpi-b">B: ${fmt(bv)}</div>
+      <div class="ckpi-diff ${cls}">${sym} ${Math.abs(pct).toFixed(1)}%<br><small style="font-size:10px;color:var(--muted)">${diff >= 0 ? '+' : ''}${fmt(diff)}</small></div>
+    </div>`;
+  }
+
+  document.getElementById('cmp-kpis-grid').innerHTML =
+    cmpRow('Ventas GS', a.v, b.v, gs) +
+    cmpRow('Costo GS', a.c, b.c, gs) +
+    cmpRow('Ganancia GS', aGan, bGan, gs) +
+    cmpRow('USD', a.u, b.u, usd) +
+    cmpRow('Facturas', aFact, bFact, n => n.toString());
+
+  document.getElementById('cmp-kpis').classList.add('show');
+}
+
+// ── INSIGHTS ──────────────────────────────
+function renderInsights(d) {
+  if (!d.length) { document.getElementById('insights').innerHTML = ''; return; }
+  const tv = d.reduce((s, r) => s + r.total, 0);
+  const tc = d.reduce((s, r) => s + r.costo, 0);
+  const mar = tv > 0 ? (tv - tc) / tv * 100 : 0;
+
+  const byDay = {}; d.forEach(r => { byDay[r.ds] = (byDay[r.ds] || 0) + r.total; });
+  const bestDay = Object.entries(byDay).sort((a, b) => b[1] - a[1])[0];
+
+  const byC = {}; d.forEach(r => { byC[r.cliente] = (byC[r.cliente] || 0) + r.total; });
+  const bestC = Object.entries(byC).sort((a, b) => b[1] - a[1])[0];
+
+  const byV = {}; d.forEach(r => { byV[r.vendedor] = (byV[r.vendedor] || 0) + r.total; });
+  const bestV = Object.entries(byV).sort((a, b) => b[1] - a[1])[0];
+
+  const facts = {};
+  d.forEach(r => { facts[r.factura] = (facts[r.factura] || 0) + r.total; });
+  const avgTicket = Object.values(facts).length > 0 ? tv / Object.values(facts).length : 0;
+
+  document.getElementById('insights').innerHTML = `
+    <div class="insight ok"><strong>🏆 Mejor día de ventas</strong>${bestDay ? bestDay[0] + ' — ' + gs(bestDay[1]) : '—'}</div>
+    <div class="insight"><strong>👤 Cliente top</strong>${bestC ? bestC[0] + ' — ' + gs(bestC[1]) : '—'}</div>
+    <div class="insight"><strong>💼 Vendedor top</strong>${bestV ? bestV[0].split(' ').slice(0, 2).join(' ') + ' — ' + gs(bestV[1]) : '—'}</div>
+    <div class="insight ${mar >= 40 ? 'ok' : mar >= 25 ? 'warn' : 'bad'}"><strong>📊 Margen bruto</strong>${mar.toFixed(2)}% — ${mar >= 40 ? '✅ Excelente' : mar >= 25 ? '⚠️ Moderado — revisá estructura de costos' : '🔴 Bajo — acción inmediata recomendada'}</div>
+    <div class="insight"><strong>🧾 Ticket promedio</strong>${gs(avgTicket)} por factura</div>
+  `;
+}
+
+// ── DAILY CHART ────────────────────────────
+function renderDaily(dA, dB) {
+  killChart('daily');
+  const byD = {}, cD = {};
+  dA.forEach(r => { byD[r.ds] = (byD[r.ds] || 0) + r.total; cD[r.ds] = (cD[r.ds] || 0) + r.costo; });
+
+  let labels = Object.keys(byD).sort();
+  const datasets = [
+    { label: 'Venta A', data: labels.map(k => byD[k]), borderColor: '#ED0000', backgroundColor: 'rgba(237,0,0,0.07)', fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#ED0000', borderWidth: 2 },
+    { label: 'Costo A', data: labels.map(k => cD[k] || 0), borderColor: '#555', backgroundColor: 'rgba(85,85,85,0.03)', fill: true, tension: 0.4, pointRadius: 2, borderWidth: 1.5, borderDash: [5, 4] }
+  ];
+
+  if (dB) {
+    const byDB = {}; dB.forEach(r => { byDB[r.ds] = (byDB[r.ds] || 0) + r.total; });
+    const allLabels = [...new Set([...labels, ...Object.keys(byDB)])].sort();
+    labels = allLabels;
+    datasets[0].data = labels.map(k => byD[k] || null);
+    datasets[1].data = labels.map(k => cD[k] || null);
+    datasets.push({ label: 'Venta B', data: labels.map(k => byDB[k] || null), borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,0.06)', fill: true, tension: 0.4, pointRadius: 3, pointBackgroundColor: '#f59e0b', borderWidth: 2, borderDash: [6, 3] });
+  }
+
+  document.getElementById('b-daily').textContent = labels.length + ' días';
+  charts.daily = new Chart(document.getElementById('ch-daily').getContext('2d'), {
+    type: 'line',
+    data: { labels, datasets },
+    options: baseOpts({ yFmt: gsShort, fullTooltip: true })
+  });
+}
+
+// ── ALMA ──────────────────────────────────
+function renderAlma(dA, dB) {
+  killChart('alma');
+  const byA = {}, byB = {};
+  dA.forEach(r => { if (r.alma) byA['Suc. ' + r.alma] = (byA['Suc. ' + r.alma] || 0) + r.total; });
+  if (dB) dB.forEach(r => { if (r.alma) byB['Suc. ' + r.alma] = (byB['Suc. ' + r.alma] || 0) + r.total; });
+  const labels = [...new Set([...Object.keys(byA), ...Object.keys(byB)])].sort();
+  const datasets = [{ label: 'Período A', data: labels.map(k => byA[k] || 0), backgroundColor: '#ED0000', borderRadius: 2 }];
+  if (dB) datasets.push({ label: 'Período B', data: labels.map(k => byB[k] || 0), backgroundColor: '#f59e0b', borderRadius: 2 });
+  charts.alma = new Chart(document.getElementById('ch-alma').getContext('2d'), {
+    type: 'bar', data: { labels, datasets }, options: baseOpts({ yFmt: gsShort, leg: !!dB })
+  });
+}
+
+// ── COMPANY ───────────────────────────────
+function renderComp(dA, dB) {
+  killChart('comp');
+  const by = {}; dA.forEach(r => { if (r.compania) by[r.compania] = (by[r.compania] || 0) + r.total; });
+  const labels = Object.keys(by).sort((a, b) => by[b] - by[a]);
+  const bColors = ['#ED0000', '#555', '#888', '#bbb'];
+  charts.comp = new Chart(document.getElementById('ch-comp').getContext('2d'), {
+    type: 'doughnut',
+    data: { labels, datasets: [{ data: labels.map(k => by[k]), backgroundColor: bColors.slice(0, labels.length), borderColor: '#111', borderWidth: 3, hoverOffset: 8 }] },
+    options: {
+      plugins: {
+        legend: { position: 'bottom', labels: { color: '#888', font: { family: 'DM Mono', size: 10 }, padding: 14 } },
+        tooltip: { callbacks: { label: c => ' ' + gs(c.raw) } }
+      },
+      cutout: '58%'
+    }
+  });
+}
+
+// ── MARGIN ────────────────────────────────
+function renderMargin(d) {
+  killChart('margin');
+  const by = {}; d.forEach(r => { if (!by[r.ds]) by[r.ds] = { v: 0, c: 0 }; by[r.ds].v += r.total; by[r.ds].c += r.costo; });
+  const labels = Object.keys(by).sort();
+  const mars = labels.map(k => { const row = by[k]; return row.v > 0 ? (row.v - row.c) / row.v * 100 : 0; });
+  const avg = mars.length ? mars.reduce((a, b) => a + b, 0) / mars.length : 0;
+  document.getElementById('b-margin').textContent = avg.toFixed(2) + '% prom.';
+  charts.margin = new Chart(document.getElementById('ch-margin').getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'Margen %', data: mars, backgroundColor: mars.map(v => v >= 40 ? '#22c55e' : v >= 25 ? '#f59e0b' : '#ED0000'), borderRadius: 2 }] },
+    options: baseOpts({ yFmt: v => v.toFixed(1) + '%', leg: false })
+  });
+}
+
+// ── GROUPS ────────────────────────────────
+function renderGroups(d) {
+  killChart('groups');
+  const by = {}; d.forEach(r => { if (r.grupo) by[r.grupo] = (by[r.grupo] || 0) + r.total; });
+  const labels = Object.keys(by).sort((a, b) => by[b] - by[a]);
+  charts.groups = new Chart(document.getElementById('ch-groups').getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets: [{ label: 'GS', data: labels.map(k => by[k]), backgroundColor: ['#ED0000', '#888', '#bbb', '#555'], borderRadius: 2 }] },
+    options: baseOpts({ yFmt: gsShort, leg: false })
+  });
+}
+
+// ── CONDITION ─────────────────────────────
+function renderCond(d) {
+  killChart('cond');
+  const by = {}; d.forEach(r => { if (r.condicion) by[r.condicion] = (by[r.condicion] || 0) + r.total; });
+  const labels = Object.keys(by).sort((a, b) => by[b] - by[a]);
+  const tot = labels.reduce((s, k) => s + by[k], 0);
+  charts.cond = new Chart(document.getElementById('ch-cond').getContext('2d'), {
+    type: 'pie',
+    data: { labels, datasets: [{ data: labels.map(k => by[k]), backgroundColor: ['#ED0000', '#555', '#888', '#bbb'], borderColor: '#111', borderWidth: 3, hoverOffset: 8 }] },
+    options: {
+      plugins: {
+        legend: { position: 'bottom', labels: { color: '#888', font: { family: 'DM Mono', size: 10 }, padding: 12 } },
+        tooltip: { callbacks: { label: c => ' ' + gs(c.raw) + ' (' + (c.raw / tot * 100).toFixed(1) + '%)' } }
+      }
+    }
+  });
+}
+
+// ── VENDORS ───────────────────────────────
+function renderVendors(dA, dB) {
+  killChart('vend');
+  const byA = {}, byB = {};
+  dA.forEach(r => { if (r.vendedor) byA[r.vendedor] = (byA[r.vendedor] || 0) + r.total; });
+  if (dB) dB.forEach(r => { if (r.vendedor) byB[r.vendedor] = (byB[r.vendedor] || 0) + r.total; });
+  const entries = Object.entries(byA).sort((a, b) => b[1] - a[1]);
+  const labels = entries.map(e => e[0].split(' ').slice(0, 2).join(' '));
+  const vkeys = entries.map(e => e[0]);
+  document.getElementById('b-vend').textContent = labels.length + ' vendedores';
+  const datasets = [{ label: 'Período A', data: vkeys.map(k => byA[k] || 0), backgroundColor: '#ED0000', hoverBackgroundColor: '#ff3333', borderRadius: 2 }];
+  if (dB) datasets.push({ label: 'Período B', data: vkeys.map(k => byB[k] || 0), backgroundColor: '#f59e0b', borderRadius: 2 });
+  charts.vend = new Chart(document.getElementById('ch-vend').getContext('2d'), {
+    type: 'bar',
+    data: { labels, datasets },
+    options: baseOpts({ yFmt: gsShort, leg: true, hz: false })
+  });
+}
+
+// ── TOP CLIENTS ───────────────────────────
+function renderTopClients(d) {
+  const by = {}; d.forEach(r => { if (r.cliente) by[r.cliente] = (by[r.cliente] || 0) + r.total; });
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 10);
+  document.getElementById('b-clients').textContent = Object.keys(by).length + ' clientes';
+  const max = top[0]?.[1] || 1;
+  const colors = ['#ED0000', '#c50000', '#ff3333', '#555', '#666', '#777', '#888', '#999', '#aaa', '#bbb'];
+  document.getElementById('top-clients').innerHTML = top.map(([name, val], i) => `
+    <div class="prog-row">
+      <div class="prog-lbl" title="${name}">${i + 1}. ${name}</div>
+      <div class="prog-track"><div class="prog-fill" style="width:${(val / max * 100).toFixed(1)}%;background:${colors[i]}"></div></div>
+      <div class="prog-val">${gs(val)}</div>
+    </div>
+  `).join('');
+}
+
+// ── TABLE ─────────────────────────────────
+function renderTable(d) {
+  const facts = {};
+  d.forEach(r => {
+    if (!facts[r.factura]) facts[r.factura] = { f: r.factura, ds: r.ds, cli: r.cliente, comp: r.compania, alma: r.alma, vend: r.vendedor, cond: r.condicion, v: 0, c: 0, u: 0, items: 0 };
+    facts[r.factura].v += r.total;
+    facts[r.factura].c += r.costo;
+    facts[r.factura].u += r.usd;
+    facts[r.factura].items++;
+  });
+  const rows = Object.values(facts).sort((a, b) => b.ds.localeCompare(a.ds)).slice(0, 200);
+  const total = Object.keys(facts).length;
+  document.getElementById('b-rows').textContent = rows.length + (total > 200 ? ' de ' + total : '') + ' facturas';
+
+  // Totals
+  const sumV = rows.reduce((s, r) => s + r.v, 0);
+  const sumC = rows.reduce((s, r) => s + r.c, 0);
+  const sumU = rows.reduce((s, r) => s + r.u, 0);
+
+  document.getElementById('tbl').innerHTML = `
+    <table id="detail-table">
+      <thead><tr>
+        <th>Fecha</th><th>Nº Fact</th><th>Cliente</th><th>Compañía</th>
+        <th>Suc.</th><th>Vendedor</th><th>Condición</th>
+        <th class="td-r">Items</th><th class="td-r">Costo GS</th>
+        <th class="td-r">Venta GS</th><th class="td-r">USD</th><th class="td-r">Margen %</th>
+      </tr></thead>
+      <tbody>
+        ${rows.map(r => {
+          const mar = r.v > 0 ? (r.v - r.c) / r.v * 100 : 0;
+          const mc = mar >= 40 ? 'td-green' : mar < 20 ? 'td-red' : 'td-blue';
+          return `<tr>
+            <td>${r.ds}</td>
+            <td class="td-accent">${r.f || '—'}</td>
+            <td>${r.cli || '—'}</td>
+            <td>${r.comp || '—'}</td>
+            <td>Suc. ${r.alma || '—'}</td>
+            <td>${r.vend ? r.vend.split(' ').slice(0, 2).join(' ') : '—'}</td>
+            <td>${r.cond || '—'}</td>
+            <td class="td-r">${r.items}</td>
+            <td class="td-r">${gs(r.c)}</td>
+            <td class="td-r td-accent">${gs(r.v)}</td>
+            <td class="td-r td-blue">${usd(r.u)}</td>
+            <td class="td-r ${mc}">${mar.toFixed(2)}%</td>
+          </tr>`;
+        }).join('')}
+      </tbody>
+      <tfoot>
+        <tr style="background:var(--s2);font-weight:700;">
+          <td colspan="8" style="padding:9px 12px;font-family:'Barlow Condensed',sans-serif;font-size:12px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)">TOTAL ${rows.length} FACTURAS</td>
+          <td class="td-r" style="padding:9px 12px;color:#ef4444">${gs(sumC)}</td>
+          <td class="td-r" style="padding:9px 12px;color:var(--red);font-weight:800">${gs(sumV)}</td>
+          <td class="td-r" style="padding:9px 12px;color:var(--blue)">${usd(sumU)}</td>
+          <td class="td-r" style="padding:9px 12px;color:var(--green)">${sumV > 0 ? ((sumV - sumC) / sumV * 100).toFixed(2) + '%' : '—'}</td>
+        </tr>
+      </tfoot>
+    </table>`;
+}
+
+// ── CHART BASE OPTIONS ────────────────────
+function baseOpts({ yFmt = v => v, leg = true, hz = false, fullTooltip = false } = {}) {
+  const tickStyle = { color: '#555', font: { family: 'DM Mono', size: 10 } };
+  const gridStyle = { color: 'rgba(255,255,255,0.03)', drawBorder: false };
+  const base = {
+    responsive: true, maintainAspectRatio: true,
+    plugins: {
+      legend: leg
+        ? { labels: { color: '#888', font: { family: 'DM Mono', size: 10 }, padding: 14 } }
+        : { display: false },
+      tooltip: {
+        backgroundColor: '#1a1a1a', borderColor: '#333', borderWidth: 1,
+        titleColor: '#f0f0f0', bodyColor: '#888',
+        titleFont: { family: 'Barlow Condensed', size: 13, weight: '700' },
+        bodyFont: { family: 'DM Mono', size: 11 }, padding: 12,
+        callbacks: {
+          label: c => ' ' + (fullTooltip ? gs(c.raw) : yFmt(c.raw))
+        }
+      }
+    },
+    scales: hz ? {
+      x: { ticks: { ...tickStyle, callback: v => yFmt(v) }, grid: gridStyle, border: { color: '#2a2a2a' } },
+      y: { ticks: { ...tickStyle }, grid: { display: false }, border: { color: '#2a2a2a' } }
+    } : {
+      x: { ticks: { ...tickStyle, maxRotation: 45 }, grid: gridStyle, border: { color: '#2a2a2a' } },
+      y: { ticks: { ...tickStyle, callback: v => yFmt(v) }, grid: gridStyle, border: { color: '#2a2a2a' } }
+    }
+  };
+  if (hz) base.indexAxis = 'y';
+  return base;
+}
+
+// ── EXPORT MODAL ──────────────────────────
+function openExport()  { document.getElementById('export-modal').classList.add('show'); }
+function closeExport() { document.getElementById('export-modal').classList.remove('show'); }
+
+document.getElementById('export-modal').addEventListener('click', e => { if (e.target === e.currentTarget) closeExport(); });
+
+// Build export rows from current filter
+function buildExportRows() {
+  const d = getFiltered('A');
+  const facts = {};
+  d.forEach(r => {
+    if (!facts[r.factura]) facts[r.factura] = { Fecha: r.ds, 'Nº Factura': r.factura, Cliente: r.cli || r.cliente, Compania: r.compania, Sucursal: 'Suc. ' + r.alma, Vendedor: r.vendedor, Condicion: r.condicion, Items: 0, 'Costo GS': 0, 'Venta GS': 0, 'USD': 0, 'Margen %': 0 };
+    facts[r.factura].Items++;
+    facts[r.factura]['Costo GS'] += r.costo;
+    facts[r.factura]['Venta GS'] += r.total;
+    facts[r.factura]['USD'] += r.usd;
+  });
+  Object.values(facts).forEach(f => {
+    f['Costo GS'] = Math.round(f['Costo GS']);
+    f['Venta GS'] = Math.round(f['Venta GS']);
+    f['USD'] = Math.round(f['USD']);
+    f['Margen %'] = f['Venta GS'] > 0 ? +((f['Venta GS'] - f['Costo GS']) / f['Venta GS'] * 100).toFixed(2) : 0;
+  });
+  return Object.values(facts).sort((a, b) => b.Fecha.localeCompare(a.Fecha));
+}
+
+function exportExcel() {
+  const rows = buildExportRows();
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Ventas');
+  XLSX.writeFile(wb, 'Mitsubishi_Ventas_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+  closeExport();
+}
+
+function exportCSV() {
+  const rows = buildExportRows();
+  if (!rows.length) return;
+  const headers = Object.keys(rows[0]);
+  const csv = [headers.join(','), ...rows.map(r => headers.map(h => JSON.stringify(r[h] ?? '')).join(','))].join('\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Mitsubishi_Ventas_' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.click();
+  closeExport();
+}
+
+function exportPDF() {
+  closeExport();
+  setTimeout(() => window.print(), 300);
+}
+</script>
+</body>
+</html>
